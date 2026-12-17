@@ -98,8 +98,17 @@ function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
+// El anillo (R, hueco en el centro) no puede salir más de RING_MAX_STREAK veces seguidas.
+const RING_TYPE = 8;
+const RING_MAX_STREAK = 2;
+let ringStreak = 0;
+
 function randomPiece() {
-  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
+  let type;
+  do {
+    type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
+  } while (type === RING_TYPE && ringStreak >= RING_MAX_STREAK);
+  ringStreak = type === RING_TYPE ? ringStreak + 1 : 0;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -300,12 +309,15 @@ function spawn() {
   current = next;
   if (bombPending) {
     next = bombPiece();
+    ringStreak = 0;
     bombPending = false;
   } else if (wildPending) {
     next = wildPiece();
+    ringStreak = 0;
     wildPending = false;
   } else if (compactPending) {
     next = compactPiece();
+    ringStreak = 0;
     compactPending = false;
   } else {
     next = randomPiece();
@@ -530,6 +542,7 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
+  ringStreak = 0;
   next = randomPiece();
   spawn();
   updateHUD();
